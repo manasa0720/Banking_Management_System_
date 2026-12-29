@@ -1,0 +1,623 @@
+
+#include<stdio.h>
+#include<string.h>
+#include<stdlib.h>
+#include<time.h>
+
+#define MAX 100
+#define TMAX 500
+
+struct Account
+{
+    char name[49],address[100],mob[20];
+    char email[50],type[20],dob[12],date[20];
+    long long acc_num;
+    int balance,pin;
+};
+
+struct Transaction
+{
+    long long acc_num;
+    char type[20];
+    int id,amount,balance;
+};
+
+struct Account a[MAX];
+struct Transaction t[TMAX];
+
+int count=0, tcount=0;
+int trans_id=100000001;
+long long next_num=1000000000000001;
+int find_account(long long);
+void create_account();
+void update_account();
+void delete_account();
+void view_account();
+void deposit_money();
+void withdraw_money();
+void display_all();
+void transaction_history();
+void save_data();
+void load_data();
+void add_transaction(long long,char[],int,int);
+int main()
+{
+    int choice;
+
+    srand(time(NULL));
+    load_data();
+
+    while(1)
+    {
+        printf("\n------------------------------------\n");
+        printf("|       Banking Management Menu    |\n");
+        printf("|----------------------------------|\n");
+        printf("| 1. Create New Account            |\n");
+        printf("| 2. Update Account Details        |\n");
+        printf("| 3. Delete Account                |\n");
+        printf("| 4. View Account Details          |\n");
+        printf("| 5. Deposit Money                 |\n");
+        printf("| 6. Withdraw Money                |\n");
+        printf("| 7. View All Account Details      |\n");
+        printf("| 8. Transaction History           |\n");
+        printf("| 9. Save Account Details          |\n");
+        printf("| 0. Exit                          |\n");
+        printf("------------------------------------\n");
+
+        printf("Enter your option: ");
+
+        if(scanf("%d",&choice)!=1)
+        {
+            while(getchar()!='\n');
+            printf("Invalid input\n");
+            continue;
+        }
+
+        switch(choice)
+        {
+            case 1:
+                create_account();
+                break;
+
+            case 2:
+                update_account();
+                break;
+
+            case 3:
+                delete_account();
+                break;
+
+            case 4:
+                view_account();
+                break;
+
+            case 5:
+                deposit_money();
+                break;
+
+            case 6:
+                withdraw_money();
+                break;
+
+            case 7:
+                display_all();
+                break;
+
+            case 8:
+                transaction_history();
+                break;
+
+            case 9:
+                save_data();
+                break;
+
+            case 0:
+                save_data();
+                printf("Thank you for using Banking System\n");
+                exit(0);
+
+            default:
+                printf("Invalid option\n");
+        }
+    }
+
+    return 0;
+}
+int find_account(long long num)
+{
+    int i;
+
+    for(i=0;i<count;i++)
+    {
+        if(a[i].acc_num==num)
+            return i;
+    }
+
+    return -1;
+}
+void create_account()
+{
+    int act;
+
+    if(count>=MAX)
+    {
+        printf("Account limit reached\n");
+        return;
+    }
+
+    printf("Enter customer name: ");
+    scanf("%48s",a[count].name);
+
+    printf("Enter residential address: ");
+    scanf("%99s",a[count].address);
+
+    printf("Enter contact number: ");
+    scanf("%19s",a[count].mob);
+
+    printf("Enter email address: ");
+    scanf("%49s",a[count].email);
+
+    printf("Select account type\n");
+    printf("1. Savings\n2. Current\n");
+    scanf("%d",&act);
+
+    if(act==1)
+        strcpy(a[count].type,"Savings");
+    else if(act==2)
+        strcpy(a[count].type,"Current");
+    else
+    {
+        printf("Invalid account type\n");
+        return;
+    }
+
+    printf("Enter date of birth DD/MM/YYYY: ");
+    scanf("%11s",a[count].dob);
+
+    a[count].acc_num=next_num++;
+    a[count].pin=1000+rand()%9000;
+
+    printf("Account number: %lld\n",a[count].acc_num);
+    printf("Your PIN: %04d\n",a[count].pin);
+
+    printf("Enter initial amount: ");
+    scanf("%d",&a[count].balance);
+
+    if(a[count].balance<2000)
+    {
+        printf("Minimum opening balance is Rs.2000\n");
+        return;
+    }
+
+    time_t now=time(NULL);
+    struct tm *today=localtime(&now);
+
+    strftime(a[count].date,sizeof(a[count].date),"%d-%m-%Y",today);
+
+    add_transaction(a[count].acc_num,"Opening",a[count].balance,a[count].balance);
+
+    count++;
+
+    printf("Account created successfully\n");
+}
+void add_transaction(long long num,char type[],int amount,int balance)
+{
+    if(tcount>=TMAX)
+    {
+        printf("Transaction limit reached\n");
+        return;
+    }
+
+    t[tcount].acc_num=num;
+
+    strcpy(t[tcount].type,type);
+
+    t[tcount].amount=amount;
+    t[tcount].balance=balance;
+    t[tcount].id=trans_id++;
+
+    tcount++;
+}
+void update_account()
+{
+    long long num;
+    int pin,choice,act;
+    int pos;
+
+    if(count==0)
+    {
+        printf("No accounts available\n");
+        return;
+    }
+
+    printf("Enter account number: ");
+    scanf("%lld",&num);
+
+    pos=find_account(num);
+
+    if(pos==-1)
+    {
+        printf("Account not found\n");
+        return;
+    }
+
+    printf("Enter PIN: ");
+    scanf("%d",&pin);
+
+    if(pin!=a[pos].pin)
+    {
+        printf("Authentication denied\n");
+        return;
+    }
+
+    printf("\n1. Update Name\n");
+    printf("2. Update Address\n");
+    printf("3. Update Phone Number\n");
+    printf("4. Update Email\n");
+    printf("5. Update DOB\n");
+    printf("6. Update Account Type\n");
+    printf("Enter option: ");
+
+    scanf("%d",&choice);
+
+    switch(choice)
+    {
+        case 1:
+            printf("Enter new name: ");
+            scanf("%48s",a[pos].name);
+            break;
+
+        case 2:
+            printf("Enter new address: ");
+            scanf("%99s",a[pos].address);
+            break;
+
+        case 3:
+            printf("Enter new phone number: ");
+            scanf("%19s",a[pos].mob);
+            break;
+
+        case 4:
+            printf("Enter new email: ");
+            scanf("%49s",a[pos].email);
+            break;
+
+        case 5:
+            printf("Enter new DOB: ");
+            scanf("%11s",a[pos].dob);
+            break;
+
+        case 6:
+            printf("1. Savings\n2. Current\n");
+            scanf("%d",&act);
+
+            if(act==1)
+                strcpy(a[pos].type,"Savings");
+            else if(act==2)
+                strcpy(a[pos].type,"Current");
+            else
+            {
+                printf("Invalid option\n");
+                return;
+            }
+            break;
+
+        default:
+            printf("Invalid option\n");
+            return;
+    }
+
+    printf("Account details updated successfully\n");
+}
+void delete_account()
+{
+    long long num;
+    int pin,pos,i,j;
+    char choice;
+
+    printf("Enter account number: ");
+    scanf("%lld",&num);
+
+    pos=find_account(num);
+
+    if(pos==-1)
+    {
+        printf("Account not found\n");
+        return;
+    }
+
+    printf("Enter PIN: ");
+    scanf("%d",&pin);
+
+    if(pin!=a[pos].pin)
+    {
+        printf("Authentication denied\n");
+        return;
+    }
+
+    printf("Are you sure to delete account (Y/N): ");
+    scanf(" %c",&choice);
+
+    if(choice=='Y'||choice=='y')
+    {
+        for(i=pos;i<count-1;i++)
+            a[i]=a[i+1];
+
+        count--;
+
+        for(i=0;i<tcount;)
+        {
+            if(t[i].acc_num==num)
+            {
+                for(j=i;j<tcount-1;j++)
+                    t[j]=t[j+1];
+
+                tcount--;
+            }
+            else
+                i++;
+        }
+
+        printf("Account deleted successfully\n");
+    }
+    else
+        printf("Account deletion cancelled\n");
+}
+void view_account()
+{
+    long long num;
+    int pos,pin;
+
+    printf("Enter account number: ");
+    scanf("%lld",&num);
+
+    pos=find_account(num);
+
+    if(pos==-1)
+    {
+        printf("Account not found\n");
+        return;
+    }
+
+    printf("Enter PIN: ");
+    scanf("%d",&pin);
+
+    if(pin!=a[pos].pin)
+    {
+        printf("Authentication denied\n");
+        return;
+    }
+
+    printf("\nAccount Number: %lld\n",a[pos].acc_num);
+    printf("Customer Name: %s\n",a[pos].name);
+    printf("Account Type: %s\n",a[pos].type);
+    printf("Balance: %d\n",a[pos].balance);
+    printf("Date of Birth: %s\n",a[pos].dob);
+    printf("Phone Number: %s\n",a[pos].mob);
+    printf("Email: %s\n",a[pos].email);
+    printf("Address: %s\n",a[pos].address);
+    printf("Opening Date: %s\n",a[pos].date);
+    printf("PIN: XXXX\n");
+}
+void deposit_money()
+{
+    long long num;
+    int pos,pin,money;
+
+    printf("Enter account number: ");
+    scanf("%lld",&num);
+
+    pos=find_account(num);
+
+    if(pos==-1)
+    {
+        printf("Account not found\n");
+        return;
+    }
+
+    printf("Enter PIN: ");
+    scanf("%d",&pin);
+
+    if(pin!=a[pos].pin)
+    {
+        printf("Authentication denied\n");
+        return;
+    }
+
+    printf("Enter deposit amount: ");
+    scanf("%d",&money);
+
+    if(money<=0)
+    {
+        printf("Invalid amount\n");
+        return;
+    }
+
+    a[pos].balance+=money;
+
+    add_transaction(num,"Deposit",money,a[pos].balance);
+
+    printf("Amount deposited successfully\n");
+    printf("New balance: %d\n",a[pos].balance);
+}
+void withdraw_money()
+{
+    long long num;
+    int pos,pin,money;
+
+    printf("Enter account number: ");
+    scanf("%lld",&num);
+
+    pos=find_account(num);
+
+    if(pos==-1)
+    {
+        printf("Account not found\n");
+        return;
+    }
+
+    printf("Enter PIN: ");
+    scanf("%d",&pin);
+
+    if(pin!=a[pos].pin)
+    {
+        printf("Authentication denied\n");
+        return;
+    }
+
+    printf("Enter withdrawal amount: ");
+    scanf("%d",&money);
+
+    if(money<=0)
+    {
+        printf("Invalid amount\n");
+        return;
+    }
+
+    if(money>a[pos].balance)
+    {
+        printf("Insufficient balance\n");
+        return;
+    }
+
+    a[pos].balance-=money;
+
+    add_transaction(num,"Withdraw",money,a[pos].balance);
+
+    printf("Withdrawal successful\n");
+    printf("Remaining balance: %d\n",a[pos].balance);
+}
+void display_all()
+{
+    int i;
+
+    if(count==0)
+    {
+        printf("No accounts available\n");
+        return;
+    }
+
+    for(i=0;i<count;i++)
+    {
+        printf("\n----------------------------\n");
+        printf("Account Number: %lld\n",a[i].acc_num);
+        printf("Name: %s\n",a[i].name);
+        printf("Account Type: %s\n",a[i].type);
+        printf("Balance: %d\n",a[i].balance);
+        printf("Phone: %s\n",a[i].mob);
+        printf("Email: %s\n",a[i].email);
+        printf("----------------------------\n");
+    }
+}
+void transaction_history()
+{
+    long long num;
+    int pos,pin,i,found=0;
+
+    printf("Enter account number: ");
+    scanf("%lld",&num);
+
+    pos=find_account(num);
+
+    if(pos==-1)
+    {
+        printf("Account not found\n");
+        return;
+    }
+
+    printf("Enter PIN: ");
+    scanf("%d",&pin);
+
+    if(pin!=a[pos].pin)
+    {
+        printf("Authentication denied\n");
+        return;
+    }
+
+    printf("\nTransaction ID  Type       Amount   Balance\n");
+
+    for(i=0;i<tcount;i++)
+    {
+        if(t[i].acc_num==num)
+        {
+            printf("%-15d %-10s %-8d %-8d\n",t[i].id,t[i].type,t[i].amount,t[i].balance);
+
+            found=1;
+        }
+    }
+
+    if(found==0)
+        printf("No transactions available\n");
+}
+void save_data()
+{
+    FILE *fp;
+
+    fp=fopen("customersDetails.dat","wb");
+
+    if(fp==NULL)
+    {
+        printf("File opening error\n");
+        return;
+    }
+
+    fwrite(&count,sizeof(int),1,fp);
+    fwrite(a,sizeof(struct Account),count,fp);
+
+    fwrite(&tcount,sizeof(int),1,fp);
+    fwrite(t,sizeof(struct Transaction),tcount,fp);
+
+    fwrite(&next_num,sizeof(long long),1,fp);
+    fwrite(&trans_id,sizeof(int),1,fp);
+
+    fclose(fp);
+
+    printf("Data saved successfully\n");
+}
+
+/* Load account details */
+
+void load_data()
+{
+    FILE *fp;
+
+    fp=fopen("customersDetails.dat","rb");
+
+    if(fp==NULL)
+        return;
+
+    if(fread(&count,sizeof(int),1,fp)!=1)
+    {
+        fclose(fp);
+        count=0;
+        return;
+    }
+
+    if(count<0||count>MAX)
+    {
+        fclose(fp);
+        count=0;
+        return;
+    }
+
+    fread(a,sizeof(struct Account),count,fp);
+
+    fread(&tcount,sizeof(int),1,fp);
+
+    if(tcount<0||tcount>TMAX)
+    {
+        fclose(fp);
+        count=0;
+        tcount=0;
+        return;
+    }
+
+    fread(t,sizeof(struct Transaction),tcount,fp);
+
+    fread(&next_num,sizeof(long long),1,fp);
+    fread(&trans_id,sizeof(int),1,fp);
+
+    fclose(fp);
+
+    printf("Previous account details loaded successfully\n");
+}
